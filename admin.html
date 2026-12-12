@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة تحكم Ahmed Awad</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6f6;--line:#d7e1e3;--ink:#102a30;--brand:#0b5f6b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tahoma,sans-serif}
+main{max-width:800px;margin:auto;padding:20px 16px}
+form,.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;display:grid;gap:10px}
+label{display:grid;gap:4px;font-weight:bold}
+input,select,textarea,button{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;color:inherit}
+input[type=checkbox]{width:auto}
+button{background:var(--brand);color:#fff;cursor:pointer;width:auto}
+button.alt{background:#fff;color:var(--brand)}
+.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-block:8px}
+.row span{flex:1;min-width:0}
+#status{position:sticky;top:0;background:#fff3cd;padding:10px;border-radius:8px}
+#status:empty{display:none}
+</style>
+<main>
+<h1>لوحة التحكم</h1>
+<p id="status" role="status"></p>
+<form id="login">
+  <label>اسم حسابك على GitHub<input id="owner" required dir="ltr"></label>
+  <label>اسم المستودع (Repository)<input id="repo" required dir="ltr"></label>
+  <label>الفرع<input id="branch" value="main" required dir="ltr"></label>
+  <label>مفتاح الدخول (Token)<input id="token" type="password" required dir="ltr" autocomplete="off"></label>
+  <label style="display:flex;gap:8px"><input type="checkbox" id="remember"> افتكرني على الجهاز ده (جهازك الشخصي بس)</label>
+  <button>دخول</button>
+</form>
+<div id="panel" hidden>
+  <form id="edit">
+    <h2 id="formTitle">منتج جديد</h2>
+    <label>اسم المنتج<input id="name" required></label>
+    <label>القسم<select id="cat"></select></label>
+    <label>النوع<select id="sub"></select></label>
+    <label>وصف قصير<textarea id="desc" rows="2"></textarea></label>
+    <label>السعر (0 = السعر على واتساب)<input id="price" type="number" min="0" value="0"></label>
+    <label>السعر قبل الخصم (اختياري)<input id="old" type="number" min="0" value="0"></label>
+    <label>صورة المنتج<input id="photo" type="file" accept="image/*"></label>
+    <div><button id="save">حفظ</button> <button type="button" class="alt" id="cancel">منتج جديد</button></div>
+  </form>
+  <div class="box">
+    <input id="find" type="search" placeholder="ابحث في المنتجات" aria-label="بحث">
+    <div id="list"></div>
+  </div>
+  <button type="button" class="alt" id="logout">تسجيل خروج</button>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cfg, data, editing = null, busy = false;
+const say = t => $("status").textContent = t;
+
+async function api(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`,
+    {cache: "no-store", ...opts, headers: {Authorization: "Bearer " + cfg.token, Accept: "application/vnd.github+json"}});
+  if (!r.ok) throw new Error({401:"المفتاح غلط أو انتهت صلاحيته",403:"المفتاح ملوش صلاحية الكتابة",404:"المستودع أو الملف مش موجود، أو المفتاح ملوش صلاحية عليه",409:"حصل تعديل في نفس الوقت، جرب تاني"}[r.status] || "خطأ من GitHub رقم " + r.status);
+  return r.json();
+}
+const toB64 = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s); };
+async function load() {
+  const f = await api("products.json?ref=" + encodeURIComponent(cfg.branch));
+  const bytes = Uint8Array.from(atob(f.content.replace(/\n/g, "")), c => c.charCodeAt(0));
+  return {data: JSON.parse(new TextDecoder().decode(bytes)), sha: f.sha};
+}
+// يقرأ أحدث نسخة، يطبق التعديل، ويحفظ
+async function commit(change, message) {
+  const latest = await load();
+  change(latest.data);
+  await api("products.json", {method: "PUT", body: JSON.stringify({message, branch: cfg.branch, sha: latest.sha,
+    content: toB64(new TextEncoder().encode(JSON.stringify(latest.data, null, 1)))})});
+  data = latest.data;
+}
+async function uploadPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  const path = `images/${Date.now()}.jpg`;
+  await api(path, {method: "PUT", body: JSON.stringify({message: "صورة منتج", branch: cfg.branch, content: c.toDataURL("image/jpeg", .85).split(",")[1]})});
+  return path;
+}
+function subs(selected) {
+  const c = data.categories.find(c => c.id === $("cat").value);
+  $("sub").innerHTML = c.subs.map(s => `<option>${esc(s)}</option>`).join("");
+  if (selected) $("sub").value = selected;
+}
+function list() {
+  const q = $("find").value.trim().toLowerCase();
+  $("list").innerHTML = data.products.filter(p => (p.name + " " + p.sub).toLowerCase().includes(q)).map(p =>
+    `<div class="row"><span>${esc(p.name)}<br><small>${esc(p.sub)} · ${p.price ? esc(p.price) + " ج.م" : "من غير سعر"}</small></span><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>`).join("") || "<p>مفيش منتجات.</p>";
+}
+function reset() { editing = null; $("edit").reset(); $("formTitle").textContent = "منتج جديد"; subs(); }
+async function run(fn) {
+  if (busy) return; busy = true; $("save").disabled = true;
+  try { await fn(); } catch (e) { say("ما اتحفظش: " + e.message); }
+  busy = false; $("save").disabled = false;
+}
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  cfg = Object.fromEntries(["owner","repo","branch","token"].map(k => [k, $(k).value.trim()]));
+  say("جاري الدخول...");
+  try {
+    data = (await load()).data;
+    try { ($("remember").checked ? localStorage : sessionStorage).setItem("aa-admin", JSON.stringify(cfg)); } catch (x) {}
+    $("cat").innerHTML = data.categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+    reset(); list(); $("login").hidden = true; $("panel").hidden = false; say("");
+  } catch (x) { say("تعذر الدخول: " + x.message); }
+};
+$("edit").onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    say("جاري الحفظ...");
+    const id = editing || "p" + Date.now();
+    const p = {id, cat: $("cat").value, sub: $("sub").value, name: $("name").value.trim(), desc: $("desc").value.trim(),
+      price: +$("price").value || 0, old: +$("old").value || 0};
+    const file = $("photo").files[0];
+    if (file) p.img = await uploadPhoto(file);
+    await commit(d => {
+      const i = d.products.findIndex(x => x.id === id);
+      if (i < 0) d.products.unshift({img: "", ...p}); else d.products[i] = {...d.products[i], ...p};
+    }, "حفظ منتج: " + p.name);
+    reset(); list(); say("اتحفظ. هيظهر في الموقع خلال دقيقة أو اتنين.");
+  });
+};
+$("list").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.edit) {
+    const p = data.products.find(x => x.id === b.dataset.edit);
+    reset(); editing = p.id; $("formTitle").textContent = "تعديل: " + p.name;
+    for (const k of ["name","cat","desc","price","old"]) $(k).value = p[k];
+    subs(p.sub); scrollTo(0, 0);
+  } else if (b.dataset.del) {
+    if (b.textContent !== "تأكيد الحذف") { b.textContent = "تأكيد الحذف"; return; }
+    run(async () => {
+      say("جاري الحذف...");
+      await commit(d => d.products = d.products.filter(x => x.id !== b.dataset.del), "حذف منتج");
+      if (editing === b.dataset.del) reset();
+      list(); say("اتحذف.");
+    });
+  }
+};
+$("cat").onchange = () => subs();
+$("find").oninput = list;
+$("cancel").onclick = reset;
+$("logout").onclick = () => { try { localStorage.removeItem("aa-admin"); sessionStorage.removeItem("aa-admin"); } catch (x) {} location.reload(); };
+if (location.hostname.endsWith(".github.io")) {
+  $("owner").value = location.hostname.split(".")[0];
+  const first = location.pathname.split("/")[1];
+  $("repo").value = first && !first.endsWith(".html") ? first : location.hostname;
+}
+try {
+  const s = JSON.parse(localStorage.getItem("aa-admin") || sessionStorage.getItem("aa-admin"));
+  if (s) { for (const k in s) $(k).value = s[k]; $("remember").checked = !!localStorage.getItem("aa-admin"); $("login").requestSubmit(); }
+} catch (x) {}
+</script>
