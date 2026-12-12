@@ -153,13 +153,14 @@
  "products": [
   {
    "id": "kitchen-1",
-   "cat": "kitchen",
-   "sub": "أدوات المطبخ والتوزيع",
+   "cat": "tv",
+   "sub": "شاشات HD",
    "name": "أدوات المطبخ والتوزيع",
    "desc": "",
-   "price": 0,
-   "old": 0,
-   "img": ""
+   "price": 18500,
+   "old": 20000,
+   "img": "images/1797095208133.jpg",
+   "brand": "تورنيدو"
   },
   {
    "id": "kitchen-3",
