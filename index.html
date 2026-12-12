@@ -74,6 +74,17 @@ dialog::backdrop{background:#0008}
 #msg{width:100%;margin-top:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 @media (max-width:720px){.hero{grid-template-columns:1fr;padding:26px 20px}.show{margin-bottom:14px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.pic{position:relative;background:#eef5f6}
+.pic img.stock{position:absolute;inset:0;object-fit:cover}
+.pic.has img.stock::after{content:""}
+.ico{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--tint)}
+.ico svg{width:100%;height:100%;max-width:none}
+.ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.avg{display:block;width:100%;font-size:.78rem}
+.brands{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+.brands .brand{flex:none;background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:8px 20px;font-size:1rem}
+.credits{font-size:.8rem;margin-bottom:0}.credits a{color:inherit}
+h2{border-inline-start:5px solid var(--tag);padding-inline-start:10px}
 </style>
 
 <header><div class="wrap">
@@ -93,6 +104,7 @@ dialog::backdrop{background:#0008}
   </div>
 
   <section><h2>الأقسام</h2><div class="cats" id="cats"></div></section>
+  <section><h2>تسوق حسب الشركة</h2><div class="brands" id="brands"></div></section>
   <section id="products"><h2 id="title">كل المنتجات</h2><div class="subs" id="subs"></div><select id="brandSel" aria-label="الشركة" hidden></select><div class="grid" id="grid" aria-live="polite"></div><button class="btn ghost" id="more" hidden>عرض المزيد</button></section>
   <section><h2>إزاي تطلب</h2><ol class="steps">
     <li>اختار المنتج وضيفه للسلة</li>
@@ -101,7 +113,7 @@ dialog::backdrop{background:#0008}
   </ol></section>
 </main>
 
-<footer><div class="wrap"><strong>Ahmed Awad</strong> للأجهزة الكهربائية<br>واتساب وتليفون: <span dir="ltr">01023255099</span></div></footer>
+<footer><div class="wrap"><strong>Ahmed Awad</strong> للأجهزة الكهربائية<br>واتساب وتليفون: <span dir="ltr">01023255099</span><p class="credits">متوسط الأسعار تقريبي من مصادر منشورة في 2026، والسعر النهائي يتأكد على واتساب.<br>الصور توضيحية وليست للمنتج نفسه، من ويكيميديا كومنز (المصدر والترخيص): <a href="https://commons.wikimedia.org/wiki/File:Refrigerator_Liebherr_Comfort.jpg" target="_blank" rel="noopener">1</a> · <a href="https://commons.wikimedia.org/wiki/File:Gas_stove_with_oven,_2009.jpg" target="_blank" rel="noopener">2</a> · <a href="https://commons.wikimedia.org/wiki/File:Front_loader_Washing_machine.jpg" target="_blank" rel="noopener">3</a> · <a href="https://commons.wikimedia.org/wiki/File:Techwood_flat_screen_television_from_2010.jpg" target="_blank" rel="noopener">4</a> · <a href="https://commons.wikimedia.org/wiki/File:Stainless_kitchen_container_with_cover.jpg" target="_blank" rel="noopener">5</a> · <a href="https://commons.wikimedia.org/wiki/File:DAIKIN_AIR_CONDITIONER_INDOOR_UNIT_(4).jpg" target="_blank" rel="noopener">6</a> · <a href="https://commons.wikimedia.org/wiki/File:Duracraft_pedestal_fan.jpg" target="_blank" rel="noopener">7</a> · <a href="https://commons.wikimedia.org/wiki/File:Extractor-hood.jpg" target="_blank" rel="noopener">8</a> · <a href="https://commons.wikimedia.org/wiki/File:ElectricBlender.jpg" target="_blank" rel="noopener">9</a> · <a href="https://commons.wikimedia.org/wiki/File:Illy_espresso_machine.jpg" target="_blank" rel="noopener">10</a> · <a href="https://commons.wikimedia.org/wiki/File:AirFryer2021.jpg" target="_blank" rel="noopener">11</a> · <a href="https://commons.wikimedia.org/wiki/File:GE_Turntable_Microwave_Oven.jpg" target="_blank" rel="noopener">12</a> · <a href="https://commons.wikimedia.org/wiki/File:Panasonic_ELECTRIC_OVEN_NB-H3800.jpg" target="_blank" rel="noopener">13</a> · <a href="https://commons.wikimedia.org/wiki/File:AEG_vacuum_cleaner.jpg" target="_blank" rel="noopener">14</a> · <a href="https://commons.wikimedia.org/wiki/File:Oil_heater.jpg" target="_blank" rel="noopener">15</a> · <a href="https://commons.wikimedia.org/wiki/File:Philips_EasyCare_3220_steam_iron.jpg" target="_blank" rel="noopener">16</a> · <a href="https://commons.wikimedia.org/wiki/File:Farel_SR-5_hairdryer.jpg" target="_blank" rel="noopener">17</a> · <a href="https://commons.wikimedia.org/wiki/File:Braun_8995_shaver.jpg" target="_blank" rel="noopener">18</a> · <a href="https://commons.wikimedia.org/wiki/File:Water_cooler.jpg" target="_blank" rel="noopener">19</a> · <a href="https://commons.wikimedia.org/wiki/File:Chauffe-eau_électrique_50L_mural_vertical.jpg" target="_blank" rel="noopener">20</a></p></div></footer>
 <a class="float" href="https://wa.me/201023255099" target="_blank" rel="noopener">واتساب</a>
 
 <dialog id="cart" aria-label="سلة المشتريات">
@@ -134,6 +146,14 @@ const ICON = {
  cooler:'<path d="M44 46V20q0-10 10-10h12q10 0 10 10v26z" fill="#bfe3ea" stroke="#173f47" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="34" y="46" width="52" height="62" rx="7" fill="#fff" stroke="#173f47" stroke-width="2.5"/><rect x="42" y="56" width="36" height="28" rx="3" fill="#e9eff1" stroke="#173f47" stroke-width="2.5"/><rect x="48" y="56" width="7" height="10" rx="2" fill="#1d8793" stroke="#173f47" stroke-width="2.5"/><rect x="65" y="56" width="7" height="10" rx="2" fill="#ee7b5c" stroke="#173f47" stroke-width="2.5"/><path d="M44 84h32" fill="none" stroke="#173f47" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
  heater:'<rect x="34" y="10" width="52" height="80" rx="22" fill="#e9eff1" stroke="#173f47" stroke-width="2.5"/><rect x="46" y="30" width="28" height="16" rx="4" fill="#33484e" stroke="#173f47" stroke-width="2.5"/><circle cx="52" cy="62" r="5" fill="#1d8793" stroke="#173f47" stroke-width="2.5"/><circle cx="68" cy="62" r="5" fill="#ee7b5c" stroke="#173f47" stroke-width="2.5"/><path d="M46 90v20" fill="none" stroke="#1d8793" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M74 90v20" fill="none" stroke="#ee7b5c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
 };
+// صور توضيحية حرة من ويكيميديا كومنز
+const PHOTOS = {"fridge": "Refrigerator_Liebherr_Comfort.jpg", "cooker": "Gas_stove_with_oven,_2009.jpg", "washer": "Front_loader_Washing_machine.jpg", "tv": "Techwood_flat_screen_television_from_2010.jpg", "store": "Stainless_kitchen_container_with_cover.jpg", "ac": "DAIKIN_AIR_CONDITIONER_INDOOR_UNIT_(4).jpg", "fan": "Duracraft_pedestal_fan.jpg", "hood": "Extractor-hood.jpg", "blender": "ElectricBlender.jpg", "coffee": "Illy_espresso_machine.jpg", "fryer": "AirFryer2021.jpg", "micro": "GE_Turntable_Microwave_Oven.jpg", "oven": "Panasonic_ELECTRIC_OVEN_NB-H3800.jpg", "vacuum": "AEG_vacuum_cleaner.jpg", "oil": "Oil_heater.jpg", "iron": "Philips_EasyCare_3220_steam_iron.jpg", "dryer": "Farel_SR-5_hairdryer.jpg", "shaver": "Braun_8995_shaver.jpg", "cooler": "Water_cooler.jpg", "boiler": "Chauffe-eau_électrique_50L_mural_vertical.jpg"};
+const SUB_PHOTO = {"ثلاجات باب واحد": "fridge", "ثلاجات 2 باب": "fridge", "ثلاجات بفريزر سفلي": "fridge", "ثلاجات سايد باي سايد": "fridge", "ثلاجات Multi Door": "fridge", "بوتاجازات": "cooker", "غسالات فول أوتوماتيك": "washer", "شاشات HD": "tv", "شاشات FHD": "tv", "شاشات UHD 4K": "tv", "شاشات QLED": "tv", "شاشات OLED": "tv", "شاشات QNED": "tv", "شاشات Nanocell": "tv", "فلاتر وحافظات": "store", "حافظات الطعام والتوابل": "store", "تكييفات": "ac", "مراوح": "fan", "شفاط حائط": "hood", "شفاط بلت إن": "hood", "خلاطات": "blender", "ماكينات القهوة": "coffee", "قلايات كهربائية": "fryer", "ميكروويف": "micro", "أفران كهربائية": "oven", "مكانس بكيس": "vacuum", "مكانس علبة": "vacuum", "مكانس برميل": "vacuum", "مكانس لاسلكية": "vacuum", "دفاية زيت": "oil", "مكواة بخار": "iron", "ماكينات حلاقة": "shaver", "استشوار": "dryer", "مبرد تبريد فقط": "cooler", "مبرد بارد وساخن": "cooler", "سخان كهرباء": "boiler"};
+const CAT_PHOTO = {"fridge": "fridge", "cooker": "cooker", "washer": "washer", "tv": "tv", "kitchen": "store", "ac": "ac", "hood": "hood", "blender": "blender", "micro": "micro", "vacuum": "vacuum", "warm": "oil", "iron": "iron", "care": "dryer", "cooler": "cooler", "heater": "boiler"};
+let AVG = {};
+const src = k => "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(PHOTOS[k]) + "?width=500";
+// الرسمة موجودة دايماً تحت الصورة، ولو الصورة ما فتحتش بتتشال
+const art = (cat, key) => svg(cat) + (key ? `<img class="stock" src="${src(key)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has');this.remove()">` : "");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => n ? Number(n).toLocaleString("en-US") + " ج.م" : "السعر على واتساب";
@@ -154,7 +174,7 @@ function products(){
   $("brandSel").innerHTML = '<option value="">كل الشركات</option>' + brands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
   $("brandSel").value = brand;
   $("subs").innerHTML = c ? c.subs.map(s => `<button class="sub" data-sub="${esc(s)}" aria-pressed="${s === sub}">${esc(s)}</button>`).join("") : "";
-  $("grid").innerHTML = list.slice(0, limit).map(p => `<article class="p">${p.price && p.old > p.price ? `<span class="off">خصم ${Math.round((1 - p.price / p.old) * 100)}%</span>` : ""}<div class="pic">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : svg(p.cat)}</div><h3>${esc(p.name)}</h3>${p.brand ? `<button class="brand" data-brand="${esc(p.brand)}">${esc(p.brand)}</button>` : ""}<small>${esc(p.desc || p.sub)}</small><div class="price"><b>${money(p.price)}</b>${p.old > p.price && p.price ? `<s>${money(p.old)}</s>` : ""}</div><button class="btn" data-add="${esc(p.id)}" ${p.stock === false ? "disabled" : ""}>${p.stock === false ? "غير متوفر حالياً" : "أضف للسلة"}</button></article>`).join("") || "<p>مفيش منتجات هنا دلوقتي. جرب قسم تاني.</p>";
+  $("grid").innerHTML = list.slice(0, limit).map(p => `<article class="p">${p.price && p.old > p.price ? `<span class="off">خصم ${Math.round((1 - p.price / p.old) * 100)}%</span>` : ""}<div class="pic${!p.img && SUB_PHOTO[p.sub] ? " has" : ""}">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : art(p.cat, SUB_PHOTO[p.sub])}</div><h3>${esc(p.name)}</h3>${p.brand ? `<button class="brand" data-brand="${esc(p.brand)}">${esc(p.brand)}</button>` : ""}<small>${esc(p.desc || p.sub)}</small><div class="price"><b>${money(p.price)}</b>${!p.price && AVG[p.sub] ? `<small class="avg">متوسط السوق: ${esc(AVG[p.sub])} ج.م</small>` : ""}${p.old > p.price && p.price ? `<s>${money(p.old)}</s>` : ""}</div><button class="btn" data-add="${esc(p.id)}" ${p.stock === false ? "disabled" : ""}>${p.stock === false ? "غير متوفر حالياً" : "أضف للسلة"}</button></article>`).join("") || "<p>مفيش منتجات هنا دلوقتي. جرب قسم تاني.</p>";
 }
 function drawCart(){
   let total = 0, count = 0, unpriced = false, lines = [];
@@ -186,9 +206,10 @@ $("open").onclick = () => $("cart").showModal();
 $("close").onclick = () => $("cart").close();
 $("copy").onclick = () => navigator.clipboard.writeText($("msg").value).then(() => $("copy").textContent = "اتنسخ ✓").catch(() => $("msg").select());
 fetch("products.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
-  WHATSAPP = d.whatsapp; CATS = d.categories;
+  WHATSAPP = d.whatsapp; CATS = d.categories; AVG = d.averages || {};
+  $("brands").innerHTML = [...new Set(d.products.map(p => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar")).map(b => `<button class="brand" data-brand="${esc(b)}">${esc(b)}</button>`).join("");
   PRODUCTS = Object.fromEntries(d.products.map(p => [p.id, p]));
-  $("cats").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.id)}" aria-pressed="false">${svg(c.id)}${esc(c.name)}</button>`).join("");
+  $("cats").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.id)}" aria-pressed="false"><span class="ico has">${art(c.id, CAT_PHOTO[c.id])}</span>${esc(c.name)}</button>`).join("");
   try { const s = JSON.parse(localStorage.getItem("cart2") || "{}"); for (const k in s) if (PRODUCTS[k] && PRODUCTS[k].stock !== false && s[k] > 0) cart[k] = s[k]; } catch (e) {}
   $("show").innerHTML = ["fridge","washer","ac","tv","cooker","blender"].map(k => `<div>${svg(k)}</div>`).join("");
   products(); drawCart();
