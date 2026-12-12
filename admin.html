@@ -15,7 +15,7 @@ input,select,textarea,button{font:inherit;padding:8px;border:1px solid var(--lin
 input[type=checkbox]{width:auto}
 button{background:var(--brand);color:#fff;cursor:pointer;width:auto}
 button.alt{background:#fff;color:var(--brand)}
-.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-block:8px}
+.row{flex-wrap:wrap;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-block:8px}
 .row span{flex:1;min-width:0}
 #status{position:sticky;top:0;background:#fff3cd;padding:10px;border-radius:8px}
 #status:empty{display:none}
@@ -47,6 +47,13 @@ button.alt{background:#fff;color:var(--brand)}
     <label>السعر قبل الخصم (اختياري)<input id="old" type="number" min="0" value="0"></label>
     <label>صورة المنتج<input id="photo" type="file" accept="image/*"></label>
     <div><button id="save">حفظ</button> <button type="button" class="alt" id="cancel">منتج جديد</button></div>
+  </form>
+  <form id="bulk">
+    <h2>إضافة منتجات كتير مرة واحدة</h2>
+    <p>انسخ الصفوف من Excel والصقها هنا. الأعمدة بالترتيب: اسم المنتج، الشركة، النوع، السعر. لازم النوع يكون مكتوب زي ما هو في خانة "النوع".</p>
+    <textarea id="rows" rows="6" aria-label="صفوف المنتجات"></textarea>
+    <div><button id="import">إضافة الكل</button></div>
+    <p id="bad"></p>
   </form>
   <div class="box">
     <input id="find" type="search" placeholder="ابحث في المنتجات" aria-label="بحث">
@@ -107,7 +114,7 @@ function list() {
   $("filter").hidden = !brand;
   $("filterName").textContent = brand ? `منتجات ${brand} (${shown.length})` : "";
   $("list").innerHTML = shown.map(p =>
-    `<div class="item"><div class="row"><button type="button" class="name" data-open="${esc(p.id)}" aria-expanded="${p.id === open}">${esc(p.name)}<br><small>${p.price ? esc(p.price) + " ج.م" : "من غير سعر"}</small></button><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>${p.id === open ? `<div class="info"><span>النوع: ${esc(p.sub)}</span>${p.brand ? `<button type="button" data-brand="${esc(p.brand)}">الشركة: ${esc(p.brand)}</button>` : "<span>· لسه من غير شركة، اضغط تعديل وضيفها</span>"}</div>` : ""}</div>`).join("") || "<p>مفيش منتجات.</p>";
+    `<div class="item"><div class="row"><button type="button" class="name" data-open="${esc(p.id)}" aria-expanded="${p.id === open}">${esc(p.name)}<br><small>${p.price ? esc(p.price) + " ج.م" : "من غير سعر"}</small></button><button type="button" class="alt" data-stock="${esc(p.id)}">${p.stock === false ? "❌ مش متوفر" : "✅ متوفر"}</button><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>${p.id === open ? `<div class="info"><span>النوع: ${esc(p.sub)}</span>${p.brand ? `<button type="button" data-brand="${esc(p.brand)}">الشركة: ${esc(p.brand)}</button>` : "<span>· لسه من غير شركة، اضغط تعديل وضيفها</span>"}</div>` : ""}</div>`).join("") || "<p>مفيش منتجات.</p>";
 }
 function reset() { editing = null; $("edit").reset(); $("formTitle").textContent = "منتج جديد"; subs(); }
 async function run(fn) {
@@ -146,6 +153,13 @@ $("list").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.open) {
     open = open === b.dataset.open ? null : b.dataset.open; list();
+  } else if (b.dataset.stock) {
+    run(async () => {
+      say("جاري الحفظ...");
+      const now = data.products.find(x => x.id === b.dataset.stock).stock === false;
+      await commit(d => { const p = d.products.find(x => x.id === b.dataset.stock); if (p) p.stock = now; }, "تعديل المخزون");
+      list(); say("اتحفظ.");
+    });
   } else if (b.dataset.brand) {
     brand = b.dataset.brand; open = null; $("find").value = ""; list();
   } else if (b.dataset.edit) {
@@ -164,6 +178,28 @@ $("list").onclick = e => {
   }
 };
 $("cat").onchange = () => subs();
+$("bulk").onsubmit = e => {
+  e.preventDefault();
+  const good = [], bad = [];
+  for (const line of $("rows").value.split("\n").filter(l => l.trim())) {
+    const [name, br = "", type = "", price = ""] = line.split("\t").map(x => x.trim());
+    const c = data.categories.find(c => c.subs.includes(type));
+    const n = +price.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,٬\s]|ج\.?م|جنيه/g, "");
+    if (name && c && Number.isFinite(n)) good.push({name, brand: br, sub: type, cat: c.id, price: n}); else bad.push(line);
+  }
+  $("bad").textContent = bad.length ? `${bad.length} صف ما اتضافش، راجع النوع والسعر. الصفوف دي فضلت في المربع.` : "";
+  if (!good.length) return;
+  run(async () => {
+    say("جاري الحفظ...");
+    const stamp = Date.now();
+    await commit(d => good.forEach((g, i) => {
+      const old = d.products.find(p => p.name === g.name && (p.brand || "") === g.brand);
+      if (old) Object.assign(old, g, {price: g.price || old.price});
+      else d.products.unshift({id: `p${stamp}-${i}`, desc: "", old: 0, img: "", ...g});
+    }), `إضافة ${good.length} منتج`);
+    $("rows").value = bad.join("\n"); list(); say(`اتضاف أو اتحدث ${good.length} منتج.`);
+  });
+};
 $("find").oninput = list;
 $("all").onclick = () => { brand = ""; list(); };
 $("cancel").onclick = reset;

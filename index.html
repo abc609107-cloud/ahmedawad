@@ -45,6 +45,9 @@ h2{font-size:1.35rem;margin-bottom:14px}
 .pic img{width:100%;height:100%;object-fit:contain}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .p{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.brand{background:none;border:0;padding:0;color:var(--brand);font-weight:700;text-align:start;text-decoration:underline}
+#brandSel{display:block;margin-bottom:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit}
+.btn:disabled{background:var(--line);color:var(--muted);cursor:default}
 .pic{background:var(--bg);border-radius:8px;display:grid;place-items:center;height:150px}
 .pic svg{width:90px;height:90px;stroke-width:1.4}
 .p h3{font-size:1rem;font-weight:700}
@@ -81,7 +84,7 @@ dialog::backdrop{background:#0008}
   </div>
 
   <section><h2>الأقسام</h2><div class="cats" id="cats"></div></section>
-  <section id="products"><h2 id="title">كل المنتجات</h2><div class="subs" id="subs"></div><div class="grid" id="grid" aria-live="polite"></div></section>
+  <section id="products"><h2 id="title">كل المنتجات</h2><div class="subs" id="subs"></div><select id="brandSel" aria-label="الشركة" hidden></select><div class="grid" id="grid" aria-live="polite"></div></section>
   <section><h2>إزاي تطلب</h2><ol class="steps">
     <li>اختار المنتج وضيفه للسلة</li>
     <li>ابعت الطلب على واتساب</li>
@@ -103,7 +106,7 @@ dialog::backdrop{background:#0008}
 </dialog>
 
 <script>
-let WHATSAPP = "201023255099", CATS = [], PRODUCTS = {}, cat = "", sub = "", cart = {};
+let WHATSAPP = "201023255099", CATS = [], PRODUCTS = {}, cat = "", sub = "", brand = "", cart = {};
 const ICON = {
  fridge:'<rect x="13" y="4" width="22" height="40" rx="3"/><path d="M13 18h22M18 10v4M18 23v8"/>',
  washer:'<rect x="9" y="5" width="30" height="38" rx="3"/><circle cx="24" cy="28" r="10"/><path d="M9 14h30M14 10h4"/>',
@@ -129,10 +132,14 @@ const svg = k => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[k] || ICON.
 function products(){
   const q = $("q").value.trim().toLowerCase();
   const c = CATS.find(c => c.id === cat);
-  const list = Object.values(PRODUCTS).filter(p => (!cat || p.cat === cat) && (!sub || p.sub === sub) && [p.name,p.desc,p.sub].join(" ").toLowerCase().includes(q));
-  $("title").textContent = c ? c.name : "كل المنتجات";
+  const list = Object.values(PRODUCTS).filter(p => (!cat || p.cat === cat) && (!sub || p.sub === sub) && (!brand || p.brand === brand) && [p.name,p.brand,p.desc,p.sub].join(" ").toLowerCase().includes(q));
+  $("title").textContent = (c ? c.name : "كل المنتجات") + (brand ? " - " + brand : "");
+  const brands = [...new Set(Object.values(PRODUCTS).map(p => p.brand).filter(Boolean))].sort();
+  $("brandSel").hidden = !brands.length;
+  $("brandSel").innerHTML = '<option value="">كل الشركات</option>' + brands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+  $("brandSel").value = brand;
   $("subs").innerHTML = c ? c.subs.map(s => `<button class="sub" data-sub="${esc(s)}" aria-pressed="${s === sub}">${esc(s)}</button>`).join("") : "";
-  $("grid").innerHTML = list.map(p => `<article class="p"><div class="pic">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : svg(p.cat)}</div><h3>${esc(p.name)}</h3><small>${esc(p.desc || p.sub)}</small><div class="price"><b>${money(p.price)}</b>${p.old > p.price && p.price ? `<s>${money(p.old)}</s>` : ""}</div><button class="btn" data-add="${esc(p.id)}">أضف للسلة</button></article>`).join("") || "<p>مفيش منتجات هنا دلوقتي. جرب قسم تاني.</p>";
+  $("grid").innerHTML = list.map(p => `<article class="p"><div class="pic">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : svg(p.cat)}</div><h3>${esc(p.name)}</h3>${p.brand ? `<button class="brand" data-brand="${esc(p.brand)}">${esc(p.brand)}</button>` : ""}<small>${esc(p.desc || p.sub)}</small><div class="price"><b>${money(p.price)}</b>${p.old > p.price && p.price ? `<s>${money(p.old)}</s>` : ""}</div><button class="btn" data-add="${esc(p.id)}" ${p.stock === false ? "disabled" : ""}>${p.stock === false ? "غير متوفر حالياً" : "أضف للسلة"}</button></article>`).join("") || "<p>مفيش منتجات هنا دلوقتي. جرب قسم تاني.</p>";
 }
 function drawCart(){
   let total = 0, count = 0, unpriced = false, lines = [];
@@ -152,11 +159,13 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.cat) { cat = cat === b.dataset.cat ? "" : b.dataset.cat; sub = "";
     document.querySelectorAll(".cat").forEach(c => c.setAttribute("aria-pressed", c.dataset.cat === cat)); products(); $("products").scrollIntoView(); }
+  if (b.dataset.brand) { brand = b.dataset.brand; cat = sub = ""; document.querySelectorAll(".cat").forEach(c => c.setAttribute("aria-pressed", "false")); products(); $("products").scrollIntoView(); }
   if (b.dataset.sub) { sub = sub === b.dataset.sub ? "" : b.dataset.sub; products(); }
   if (b.dataset.add) { cart[b.dataset.add] = (cart[b.dataset.add]||0) + 1; drawCart(); b.textContent = "اتضاف ✓"; setTimeout(() => b.textContent = "أضف للسلة", 1200); }
   if (b.dataset.d) { const i = b.dataset.i; cart[i] += +b.dataset.d; if (cart[i] < 1) delete cart[i]; drawCart(); }
 });
 $("q").addEventListener("input", products);
+$("brandSel").onchange = () => { brand = $("brandSel").value; products(); };
 $("open").onclick = () => $("cart").showModal();
 $("close").onclick = () => $("cart").close();
 $("copy").onclick = () => navigator.clipboard.writeText($("msg").value).then(() => $("copy").textContent = "اتنسخ ✓").catch(() => $("msg").select());
@@ -164,7 +173,7 @@ fetch("products.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; retur
   WHATSAPP = d.whatsapp; CATS = d.categories;
   PRODUCTS = Object.fromEntries(d.products.map(p => [p.id, p]));
   $("cats").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.id)}" aria-pressed="false">${svg(c.id)}${esc(c.name)}</button>`).join("");
-  try { const s = JSON.parse(localStorage.getItem("cart2") || "{}"); for (const k in s) if (PRODUCTS[k] && s[k] > 0) cart[k] = s[k]; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem("cart2") || "{}"); for (const k in s) if (PRODUCTS[k] && PRODUCTS[k].stock !== false && s[k] > 0) cart[k] = s[k]; } catch (e) {}
   products(); drawCart();
 }).catch(() => { $("grid").innerHTML = "<p>تعذر تحميل المنتجات. حدّث الصفحة.</p>"; });
 </script>
