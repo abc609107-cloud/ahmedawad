@@ -15,6 +15,7 @@ input,select,textarea,button{font:inherit;padding:8px;border:1px solid var(--lin
 input[type=checkbox]{width:auto}
 button{background:var(--brand);color:#fff;cursor:pointer;width:auto}
 button.alt{background:#fff;color:var(--brand)}
+.row input.cost{width:110px}
 .row{flex-wrap:wrap;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-block:8px}
 .row span{flex:1;min-width:0}
 #status{position:sticky;top:0;background:#fff3cd;padding:10px;border-radius:8px}
@@ -58,6 +59,8 @@ button.alt{background:#fff;color:var(--brand)}
   <div class="box">
     <input id="find" type="search" placeholder="ابحث في المنتجات" aria-label="بحث">
     <div id="filter" class="info" hidden><strong id="filterName"></strong><button type="button" class="alt" id="all">كل المنتجات</button></div>
+    <p>اكتب الأسعار جنب المنتجات، وبعدين اضغط حفظ الأسعار.</p>
+    <button type="button" id="savePrices">حفظ الأسعار</button>
     <div id="list"></div>
   </div>
   <button type="button" class="alt" id="logout">تسجيل خروج</button>
@@ -66,7 +69,7 @@ button.alt{background:#fff;color:var(--brand)}
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let cfg, data, editing = null, busy = false, open = null, brand = "";
+let cfg, data, editing = null, busy = false, open = null, brand = "", prices = {};
 const say = t => $("status").textContent = t;
 
 async function api(path, opts = {}) {
@@ -114,7 +117,7 @@ function list() {
   $("filter").hidden = !brand;
   $("filterName").textContent = brand ? `منتجات ${brand} (${shown.length})` : "";
   $("list").innerHTML = shown.map(p =>
-    `<div class="item"><div class="row"><button type="button" class="name" data-open="${esc(p.id)}" aria-expanded="${p.id === open}">${esc(p.name)}<br><small>${p.price ? esc(p.price) + " ج.م" : "من غير سعر"}</small></button><button type="button" class="alt" data-stock="${esc(p.id)}">${p.stock === false ? "❌ مش متوفر" : "✅ متوفر"}</button><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>${p.id === open ? `<div class="info"><span>النوع: ${esc(p.sub)}</span>${p.brand ? `<button type="button" data-brand="${esc(p.brand)}">الشركة: ${esc(p.brand)}</button>` : "<span>· لسه من غير شركة، اضغط تعديل وضيفها</span>"}</div>` : ""}</div>`).join("") || "<p>مفيش منتجات.</p>";
+    `<div class="item"><div class="row"><button type="button" class="name" data-open="${esc(p.id)}" aria-expanded="${p.id === open}">${esc(p.name)}<br><small>${esc(p.sub)}</small></button><input type="number" min="0" class="cost" data-price="${esc(p.id)}" value="${prices[p.id] ?? (p.price || "")}" placeholder="السعر" aria-label="سعر ${esc(p.name)}"><button type="button" class="alt" data-stock="${esc(p.id)}">${p.stock === false ? "❌ مش متوفر" : "✅ متوفر"}</button><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>${p.id === open ? `<div class="info"><span>النوع: ${esc(p.sub)}</span>${p.brand ? `<button type="button" data-brand="${esc(p.brand)}">الشركة: ${esc(p.brand)}</button>` : "<span>· لسه من غير شركة، اضغط تعديل وضيفها</span>"}</div>` : ""}</div>`).join("") || "<p>مفيش منتجات.</p>";
 }
 function reset() { editing = null; $("edit").reset(); $("formTitle").textContent = "منتج جديد"; subs(); }
 async function run(fn) {
@@ -201,6 +204,15 @@ $("bulk").onsubmit = e => {
   });
 };
 $("find").oninput = list;
+$("list").oninput = e => { if (e.target.dataset.price) prices[e.target.dataset.price] = e.target.value; };
+$("savePrices").onclick = () => {
+  if (!Object.keys(prices).length) return say("مفيش أسعار جديدة.");
+  run(async () => {
+    say("جاري حفظ الأسعار...");
+    await commit(d => d.products.forEach(p => { if (p.id in prices) p.price = Math.max(0, +prices[p.id] || 0); }), "تحديث الأسعار");
+    prices = {}; list(); say("اتحفظت الأسعار.");
+  });
+};
 $("all").onclick = () => { brand = ""; list(); };
 $("cancel").onclick = reset;
 $("logout").onclick = () => { try { localStorage.removeItem("aa-admin"); sessionStorage.removeItem("aa-admin"); } catch (x) {} location.reload(); };
