@@ -19,6 +19,9 @@ button.alt{background:#fff;color:var(--brand)}
 .row span{flex:1;min-width:0}
 #status{position:sticky;top:0;background:#fff3cd;padding:10px;border-radius:8px}
 #status:empty{display:none}
+.item{border-bottom:1px solid var(--line)}.item .row{border:0}
+.row button.name{flex:1;min-width:0;background:none;border:0;color:inherit;text-align:start;padding:0}
+.info{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:10px}
 </style>
 <main>
 <h1>لوحة التحكم</h1>
@@ -37,6 +40,8 @@ button.alt{background:#fff;color:var(--brand)}
     <label>اسم المنتج<input id="name" required></label>
     <label>القسم<select id="cat"></select></label>
     <label>النوع<select id="sub"></select></label>
+    <label>الشركة (الماركة)<input id="brand" list="brands" placeholder="مثلاً: توشيبا"></label>
+    <datalist id="brands"></datalist>
     <label>وصف قصير<textarea id="desc" rows="2"></textarea></label>
     <label>السعر (0 = السعر على واتساب)<input id="price" type="number" min="0" value="0"></label>
     <label>السعر قبل الخصم (اختياري)<input id="old" type="number" min="0" value="0"></label>
@@ -45,6 +50,7 @@ button.alt{background:#fff;color:var(--brand)}
   </form>
   <div class="box">
     <input id="find" type="search" placeholder="ابحث في المنتجات" aria-label="بحث">
+    <div id="filter" class="info" hidden><strong id="filterName"></strong><button type="button" class="alt" id="all">كل المنتجات</button></div>
     <div id="list"></div>
   </div>
   <button type="button" class="alt" id="logout">تسجيل خروج</button>
@@ -53,7 +59,7 @@ button.alt{background:#fff;color:var(--brand)}
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let cfg, data, editing = null, busy = false;
+let cfg, data, editing = null, busy = false, open = null, brand = "";
 const say = t => $("status").textContent = t;
 
 async function api(path, opts = {}) {
@@ -92,10 +98,16 @@ function subs(selected) {
   $("sub").innerHTML = c.subs.map(s => `<option>${esc(s)}</option>`).join("");
   if (selected) $("sub").value = selected;
 }
+const COMMON = ["توشيبا","شارب","إل جي","سامسونج","فريش","يونيون اير","كريازي","بيكو","زانوسي","أريستون","إنديست","تورنيدو","وايت ويل","ميديا","كاريير","براون","مولينكس","تيفال","كينوود","هيتاشي"];
 function list() {
   const q = $("find").value.trim().toLowerCase();
-  $("list").innerHTML = data.products.filter(p => (p.name + " " + p.sub).toLowerCase().includes(q)).map(p =>
-    `<div class="row"><span>${esc(p.name)}<br><small>${esc(p.sub)} · ${p.price ? esc(p.price) + " ج.م" : "من غير سعر"}</small></span><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>`).join("") || "<p>مفيش منتجات.</p>";
+  const used = data.products.map(p => p.brand).filter(Boolean);
+  $("brands").innerHTML = [...new Set([...used, ...COMMON])].map(b => `<option value="${esc(b)}">`).join("");
+  const shown = data.products.filter(p => (!brand || p.brand === brand) && [p.name, p.sub, p.brand || ""].join(" ").toLowerCase().includes(q));
+  $("filter").hidden = !brand;
+  $("filterName").textContent = brand ? `منتجات ${brand} (${shown.length})` : "";
+  $("list").innerHTML = shown.map(p =>
+    `<div class="item"><div class="row"><button type="button" class="name" data-open="${esc(p.id)}" aria-expanded="${p.id === open}">${esc(p.name)}<br><small>${p.price ? esc(p.price) + " ج.م" : "من غير سعر"}</small></button><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>${p.id === open ? `<div class="info"><span>النوع: ${esc(p.sub)}</span>${p.brand ? `<button type="button" data-brand="${esc(p.brand)}">الشركة: ${esc(p.brand)}</button>` : "<span>· لسه من غير شركة، اضغط تعديل وضيفها</span>"}</div>` : ""}</div>`).join("") || "<p>مفيش منتجات.</p>";
 }
 function reset() { editing = null; $("edit").reset(); $("formTitle").textContent = "منتج جديد"; subs(); }
 async function run(fn) {
@@ -119,7 +131,7 @@ $("edit").onsubmit = e => {
   run(async () => {
     say("جاري الحفظ...");
     const id = editing || "p" + Date.now();
-    const p = {id, cat: $("cat").value, sub: $("sub").value, name: $("name").value.trim(), desc: $("desc").value.trim(),
+    const p = {id, cat: $("cat").value, sub: $("sub").value, name: $("name").value.trim(), brand: $("brand").value.trim(), desc: $("desc").value.trim(),
       price: +$("price").value || 0, old: +$("old").value || 0};
     const file = $("photo").files[0];
     if (file) p.img = await uploadPhoto(file);
@@ -132,10 +144,14 @@ $("edit").onsubmit = e => {
 };
 $("list").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.edit) {
+  if (b.dataset.open) {
+    open = open === b.dataset.open ? null : b.dataset.open; list();
+  } else if (b.dataset.brand) {
+    brand = b.dataset.brand; open = null; $("find").value = ""; list();
+  } else if (b.dataset.edit) {
     const p = data.products.find(x => x.id === b.dataset.edit);
     reset(); editing = p.id; $("formTitle").textContent = "تعديل: " + p.name;
-    for (const k of ["name","cat","desc","price","old"]) $(k).value = p[k];
+    for (const k of ["name","brand","cat","desc","price","old"]) $(k).value = p[k] ?? "";
     subs(p.sub); scrollTo(0, 0);
   } else if (b.dataset.del) {
     if (b.textContent !== "تأكيد الحذف") { b.textContent = "تأكيد الحذف"; return; }
@@ -149,6 +165,7 @@ $("list").onclick = e => {
 };
 $("cat").onchange = () => subs();
 $("find").oninput = list;
+$("all").onclick = () => { brand = ""; list(); };
 $("cancel").onclick = reset;
 $("logout").onclick = () => { try { localStorage.removeItem("aa-admin"); sessionStorage.removeItem("aa-admin"); } catch (x) {} location.reload(); };
 if (location.hostname.endsWith(".github.io")) {
