@@ -5,29 +5,57 @@
 <meta name="robots" content="noindex">
 <title>لوحة تحكم Ahmed Awad</title>
 <style>
-:root{color-scheme:light;--bg:#f3f6f6;--line:#d7e1e3;--ink:#102a30;--brand:#0b5f6b}
+:root{color-scheme:light;--bg:#f2f6f7;--line:#dde7e9;--ink:#102a30;--muted:#5a727b;--brand:#0b5f6b;--deep:#073f48;--shadow:0 4px 16px #0b3a4412}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tahoma,sans-serif}
-main{max-width:800px;margin:auto;padding:20px 16px}
-form,.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;display:grid;gap:10px}
-label{display:grid;gap:4px;font-weight:bold}
-input,select,textarea,button{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;color:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'IBM Plex Sans Arabic',Tahoma,sans-serif}
+header{background:var(--deep);color:#fff;position:sticky;top:0;z-index:5}
+header div{max-width:960px;margin:auto;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.15rem;margin:0;flex:1}
+header a{color:#fff}
+header button{background:transparent;border:1px solid #ffffff70;color:#fff}
+main{max-width:960px;margin:auto;padding:16px}
+h2{margin:0;font-size:1.1rem}
+.box{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;display:grid;gap:12px;box-shadow:var(--shadow);min-width:0}
+#login{max-width:460px;margin:30px auto}
+label{display:grid;gap:4px;font-weight:700;min-width:0}
+input,select,textarea,button{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;width:100%;background:#fff;color:inherit;min-width:0}
 input[type=checkbox]{width:auto}
-button{background:var(--brand);color:#fff;cursor:pointer;width:auto}
-button.alt{background:#fff;color:var(--brand)}
-.row input.cost{width:110px}
-.row{flex-wrap:wrap;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-block:8px}
-.row span{flex:1;min-width:0}
-#status{position:sticky;top:0;background:#fff3cd;padding:10px;border-radius:8px}
+button{background:var(--brand);color:#fff;cursor:pointer;width:auto;border-color:var(--brand)}
+button:disabled{opacity:.6}
+button.alt{background:#fff;color:var(--brand);border-color:var(--line)}
+button.danger{background:#fff;color:#b3261e;border-color:#f0c8c5}
+:focus-visible{outline:3px solid #ffc533;outline-offset:2px}
+#status{position:fixed;bottom:12px;inset-inline:12px;max-width:520px;margin:auto;background:#fff3cd;border:1px solid #f0d77a;padding:10px 14px;border-radius:12px;z-index:9;text-align:center;box-shadow:var(--shadow)}
 #status:empty{display:none}
-.item{border-bottom:1px solid var(--line)}.item .row{border:0}
-.row button.name{flex:1;min-width:0;background:none;border:0;color:inherit;text-align:start;padding:0}
-.info{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stats button{background:#fff;color:var(--ink);border:2px solid transparent;border-radius:14px;box-shadow:var(--shadow);display:grid;width:100%;padding:8px;font-size:.8rem}
+.stats b{font-size:1.5rem;color:var(--brand)}
+.stats button[aria-pressed=true]{border-color:var(--brand)}
+.tabs{display:flex;gap:6px;margin-bottom:14px;background:#e3edef;padding:5px;border-radius:14px}
+.tabs button{flex:1;background:transparent;border:0;color:var(--muted);font-weight:700;padding-inline:4px}
+.tabs button[aria-selected=true]{background:#fff;color:var(--brand);box-shadow:var(--shadow)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.item{display:grid;grid-template-columns:60px 1fr;gap:10px;background:#fff;border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:var(--shadow)}
+.thumb{width:60px;height:60px;border-radius:10px;background:var(--bg);display:grid;place-items:center;overflow:hidden;font-size:.7rem;color:var(--muted)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.meta{min-width:0}.meta strong{display:block}.meta small{color:var(--muted)}
+.actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.actions button{padding:6px 12px;font-size:.85rem}
+.actions input{width:110px;padding:6px 10px}
+.photos{display:flex;flex-wrap:wrap;gap:10px}
+.photo{width:110px;display:grid;gap:4px}
+.photo img{width:110px;height:110px;object-fit:cover;border-radius:10px;border:2px solid var(--line)}
+.photo:first-child img{border-color:var(--brand)}
+.photo button{font-size:.75rem;padding:3px 6px;width:100%}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;cursor:pointer;color:var(--brand)}
+.drop input{border:0;padding:6px}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
+<header><div><h1>لوحة تحكم Ahmed Awad</h1><a href="index.html" target="_blank" rel="noopener">افتح الموقع</a><button type="button" id="logout" hidden>خروج</button></div></header>
 <main>
-<h1>لوحة التحكم</h1>
 <p id="status" role="status"></p>
-<form id="login">
+<form id="login" class="box">
+  <h2>تسجيل الدخول</h2>
   <label>اسم حسابك على GitHub<input id="owner" required dir="ltr"></label>
   <label>اسم المستودع (Repository)<input id="repo" required dir="ltr"></label>
   <label>الفرع<input id="branch" value="main" required dir="ltr"></label>
@@ -36,41 +64,60 @@ button.alt{background:#fff;color:var(--brand)}
   <button>دخول</button>
 </form>
 <div id="panel" hidden>
-  <form id="edit">
+  <div class="stats" id="stats"></div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="products">المنتجات</button>
+    <button type="button" role="tab" data-tab="edit">منتج جديد</button>
+    <button type="button" role="tab" data-tab="bulk">إضافة بالجملة</button>
+  </div>
+  <section id="t-products">
+    <div class="box">
+      <div class="two"><input id="find" type="search" placeholder="ابحث بالاسم أو الشركة أو النوع" aria-label="بحث"><select id="fcat" aria-label="القسم"></select></div>
+      <div id="filter" hidden><strong id="filterName"></strong> <button type="button" class="alt" id="all">كل الشركات</button></div>
+      <button type="button" id="savePrices">حفظ الأسعار المكتوبة</button>
+    </div>
+    <div id="list"></div>
+  </section>
+  <form id="edit" class="box">
     <h2 id="formTitle">منتج جديد</h2>
     <label>اسم المنتج<input id="name" required></label>
-    <label>القسم<select id="cat"></select></label>
-    <label>النوع<select id="sub"></select></label>
-    <label>الشركة (الماركة)<input id="brand" list="brands" placeholder="مثلاً: توشيبا"></label>
+    <div class="two">
+      <label>القسم<select id="cat"></select></label>
+      <label>النوع<select id="sub"></select></label>
+      <label>الشركة (الماركة)<input id="brand" list="brands" placeholder="مثلاً: توشيبا"></label>
+      <label>السعر (0 = على واتساب)<input id="price" type="number" min="0" value="0"></label>
+      <label>السعر قبل الخصم<input id="old" type="number" min="0" value="0"></label>
+    </div>
     <datalist id="brands"></datalist>
-    <label>وصف قصير<textarea id="desc" rows="2"></textarea></label>
-    <label>السعر (0 = السعر على واتساب)<input id="price" type="number" min="0" value="0"></label>
-    <label>السعر قبل الخصم (اختياري)<input id="old" type="number" min="0" value="0"></label>
-    <label>صورة المنتج<input id="photo" type="file" accept="image/*"></label>
-    <div><button id="save">حفظ</button> <button type="button" class="alt" id="cancel">منتج جديد</button></div>
+    <label>التفاصيل والمواصفات<textarea id="desc" rows="5" placeholder="كل مواصفة في سطر. مثلاً:&#10;السعة: 14 قدم&#10;اللون: فضي"></textarea></label>
+    <label class="drop">📷 اختار صور المنتج (تقدر تختار أكتر من صورة)<input id="photo" type="file" accept="image/*" multiple></label>
+    <div class="photos" id="photos"></div>
+    <div><button id="save">حفظ المنتج</button> <button type="button" class="alt" id="cancel">إلغاء</button></div>
   </form>
-  <form id="bulk">
+  <form id="bulk" class="box">
     <h2>إضافة منتجات كتير مرة واحدة</h2>
     <p>انسخ الصفوف من Excel والصقها هنا. الأعمدة بالترتيب: اسم المنتج، الشركة، النوع، السعر. لازم النوع يكون مكتوب زي ما هو في خانة "النوع".</p>
-    <textarea id="rows" rows="6" aria-label="صفوف المنتجات"></textarea>
+    <textarea id="rows" rows="8" aria-label="صفوف المنتجات"></textarea>
     <div><button id="import">إضافة الكل</button></div>
     <p id="bad"></p>
   </form>
-  <div class="box">
-    <input id="find" type="search" placeholder="ابحث في المنتجات" aria-label="بحث">
-    <div id="filter" class="info" hidden><strong id="filterName"></strong><button type="button" class="alt" id="all">كل المنتجات</button></div>
-    <p>اكتب الأسعار جنب المنتجات، وبعدين اضغط حفظ الأسعار.</p>
-    <button type="button" id="savePrices">حفظ الأسعار</button>
-    <div id="list"></div>
-  </div>
-  <button type="button" class="alt" id="logout">تسجيل خروج</button>
 </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let cfg, data, editing = null, busy = false, open = null, brand = "", prices = {};
+let cfg, data, editing = null, busy = false, brand = "", prices = {}, photos = [], status = "all";
 const say = t => $("status").textContent = t;
+const imgsOf = p => p.imgs?.length ? p.imgs : p.img ? [p.img] : [];
+const imgURL = path => /^(https?:|data:)/.test(path) ? path : `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${path}`;
+const FILTERS = {all: ["كل المنتجات", () => true], out: ["مش متوفر", p => p.stock === false], noprice: ["من غير سعر", p => !p.price], nophoto: ["من غير صور", p => !imgsOf(p).length]};
+function tab(name) {
+  for (const t of ["products","edit","bulk"]) $(t === "products" ? "t-products" : t).hidden = t !== name;
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+}
+function drawPhotos() {
+  $("photos").innerHTML = photos.map((x, i) => `<div class="photo"><img src="${esc(x.file ? x.url : imgURL(x.path))}" alt="صورة ${i + 1}">${i ? `<button type="button" class="alt" data-main="${i}">خليها الرئيسية</button>` : "<small>الصورة الرئيسية</small>"}<button type="button" class="danger" data-remove="${i}">حذف الصورة</button></div>`).join("");
+}
 
 async function api(path, opts = {}) {
   const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`,
@@ -113,13 +160,19 @@ function list() {
   const q = $("find").value.trim().toLowerCase();
   const used = data.products.map(p => p.brand).filter(Boolean);
   $("brands").innerHTML = [...new Set([...used, ...COMMON])].map(b => `<option value="${esc(b)}">`).join("");
-  const shown = data.products.filter(p => (!brand || p.brand === brand) && [p.name, p.sub, p.brand || ""].join(" ").toLowerCase().includes(q));
+  $("stats").innerHTML = Object.entries(FILTERS).map(([k, [label, test]]) => `<button type="button" data-status="${k}" aria-pressed="${k === status}"><b>${data.products.filter(test).length}</b>${label}</button>`).join("");
+  const shown = data.products.filter(p => FILTERS[status][1](p) && (!brand || p.brand === brand) && (!$("fcat").value || p.cat === $("fcat").value) && [p.name, p.sub, p.brand || ""].join(" ").toLowerCase().includes(q));
   $("filter").hidden = !brand;
   $("filterName").textContent = brand ? `منتجات ${brand} (${shown.length})` : "";
-  $("list").innerHTML = shown.map(p =>
-    `<div class="item"><div class="row"><button type="button" class="name" data-open="${esc(p.id)}" aria-expanded="${p.id === open}">${esc(p.name)}<br><small>${esc(p.sub)}</small></button><input type="number" min="0" class="cost" data-price="${esc(p.id)}" value="${prices[p.id] ?? (p.price || "")}" placeholder="السعر" aria-label="سعر ${esc(p.name)}"><button type="button" class="alt" data-stock="${esc(p.id)}">${p.stock === false ? "❌ مش متوفر" : "✅ متوفر"}</button><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="alt" data-del="${esc(p.id)}">حذف</button></div>${p.id === open ? `<div class="info"><span>النوع: ${esc(p.sub)}</span>${p.brand ? `<button type="button" data-brand="${esc(p.brand)}">الشركة: ${esc(p.brand)}</button>` : "<span>· لسه من غير شركة، اضغط تعديل وضيفها</span>"}</div>` : ""}</div>`).join("") || "<p>مفيش منتجات.</p>";
+  $("list").innerHTML = shown.map(p => {
+    const im = imgsOf(p);
+    return `<div class="item"><div class="thumb">${im.length ? `<img src="${esc(imgURL(im[0]))}" alt="" loading="lazy">` : "بلا صورة"}</div><div class="meta"><strong>${esc(p.name)}</strong><small>${esc(p.sub)}${im.length > 1 ? ` · ${im.length} صور` : ""}</small> ${p.brand ? `<button type="button" class="alt" data-brand="${esc(p.brand)}" style="padding:0 10px;font-size:.8rem">${esc(p.brand)}</button>` : ""}</div><div class="actions"><input type="number" min="0" data-price="${esc(p.id)}" value="${prices[p.id] ?? (p.price || "")}" placeholder="السعر" aria-label="سعر ${esc(p.name)}"><button type="button" class="alt" data-stock="${esc(p.id)}">${p.stock === false ? "❌ مش متوفر" : "✅ متوفر"}</button><button type="button" class="alt" data-edit="${esc(p.id)}">تعديل</button><button type="button" class="danger" data-del="${esc(p.id)}">حذف</button></div></div>`;
+  }).join("") || '<p class="box">مفيش منتجات بالشكل ده.</p>';
 }
-function reset() { editing = null; $("edit").reset(); $("formTitle").textContent = "منتج جديد"; subs(); }
+function reset() {
+  editing = null; photos = []; $("edit").reset(); $("formTitle").textContent = "منتج جديد"; subs(); drawPhotos();
+  document.querySelector('[data-tab="edit"]').textContent = "منتج جديد";
+}
 async function run(fn) {
   if (busy) return; busy = true; $("save").disabled = true;
   try { await fn(); } catch (e) { say("ما اتحفظش: " + e.message); }
@@ -133,7 +186,8 @@ $("login").onsubmit = async e => {
     data = (await load()).data;
     try { ($("remember").checked ? localStorage : sessionStorage).setItem("aa-admin", JSON.stringify(cfg)); } catch (x) {}
     $("cat").innerHTML = data.categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
-    reset(); list(); $("login").hidden = true; $("panel").hidden = false; say("");
+    $("fcat").innerHTML = '<option value="">كل الأقسام</option>' + $("cat").innerHTML;
+    reset(); list(); tab("products"); $("login").hidden = true; $("panel").hidden = false; $("logout").hidden = false; say("");
   } catch (x) { say("تعذر الدخول: " + x.message); }
 };
 $("edit").onsubmit = e => {
@@ -143,20 +197,22 @@ $("edit").onsubmit = e => {
     const id = editing || "p" + Date.now();
     const p = {id, cat: $("cat").value, sub: $("sub").value, name: $("name").value.trim(), brand: $("brand").value.trim(), desc: $("desc").value.trim(),
       price: +$("price").value || 0, old: +$("old").value || 0};
-    const file = $("photo").files[0];
-    if (file) p.img = await uploadPhoto(file);
+    for (const [i, x] of photos.entries()) if (x.file) {
+      say(`جاري رفع الصورة ${i + 1} من ${photos.length}...`);
+      photos[i] = {path: await uploadPhoto(x.file)};
+    }
+    p.imgs = photos.map(x => x.path);
+    p.img = p.imgs[0] || "";
     await commit(d => {
       const i = d.products.findIndex(x => x.id === id);
-      if (i < 0) d.products.unshift({img: "", ...p}); else d.products[i] = {...d.products[i], ...p};
+      if (i < 0) d.products.unshift(p); else d.products[i] = {...d.products[i], ...p};
     }, "حفظ منتج: " + p.name);
-    reset(); list(); say("اتحفظ. هيظهر في الموقع خلال دقيقة أو اتنين.");
+    reset(); list(); tab("products"); say("اتحفظ. هيظهر في الموقع خلال دقيقة أو اتنين.");
   });
 };
 $("list").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.open) {
-    open = open === b.dataset.open ? null : b.dataset.open; list();
-  } else if (b.dataset.stock) {
+  if (b.dataset.stock) {
     run(async () => {
       say("جاري الحفظ...");
       const now = data.products.find(x => x.id === b.dataset.stock).stock === false;
@@ -164,12 +220,13 @@ $("list").onclick = e => {
       list(); say("اتحفظ.");
     });
   } else if (b.dataset.brand) {
-    brand = b.dataset.brand; open = null; $("find").value = ""; list();
+    brand = b.dataset.brand; $("find").value = ""; list(); scrollTo(0, 0);
   } else if (b.dataset.edit) {
     const p = data.products.find(x => x.id === b.dataset.edit);
     reset(); editing = p.id; $("formTitle").textContent = "تعديل: " + p.name;
     for (const k of ["name","brand","cat","desc","price","old"]) $(k).value = p[k] ?? "";
-    subs(p.sub); scrollTo(0, 0);
+    subs(p.sub); photos = imgsOf(p).map(path => ({path})); drawPhotos();
+    document.querySelector('[data-tab="edit"]').textContent = "تعديل منتج"; tab("edit"); scrollTo(0, 0);
   } else if (b.dataset.del) {
     if (b.textContent !== "تأكيد الحذف") { b.textContent = "تأكيد الحذف"; return; }
     run(async () => {
@@ -214,7 +271,20 @@ $("savePrices").onclick = () => {
   });
 };
 $("all").onclick = () => { brand = ""; list(); };
-$("cancel").onclick = reset;
+$("cancel").onclick = () => { reset(); tab("products"); };
+$("fcat").onchange = list;
+$("stats").onclick = e => { const b = e.target.closest("button"); if (b) { status = b.dataset.status; list(); tab("products"); } };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => tab(b.dataset.tab));
+$("photo").onchange = () => {
+  photos.push(...[...$("photo").files].map(file => ({file, url: URL.createObjectURL(file)})));
+  $("photo").value = ""; drawPhotos();
+};
+$("photos").onclick = e => {
+  const b = e.target.closest("button"); if (!b || busy) return;
+  if (b.dataset.remove) photos.splice(+b.dataset.remove, 1);
+  if (b.dataset.main) photos.unshift(...photos.splice(+b.dataset.main, 1));
+  drawPhotos();
+};
 $("logout").onclick = () => { try { localStorage.removeItem("aa-admin"); sessionStorage.removeItem("aa-admin"); } catch (x) {} location.reload(); };
 if (location.hostname.endsWith(".github.io")) {
   $("owner").value = location.hostname.split(".")[0];

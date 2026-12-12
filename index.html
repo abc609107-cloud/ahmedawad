@@ -74,6 +74,23 @@ dialog::backdrop{background:#0008}
 #msg{width:100%;margin-top:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 @media (max-width:720px){.hero{grid-template-columns:1fr;padding:26px 20px}.show{margin-bottom:14px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.p[data-card]{cursor:pointer}
+.more{background:none;border:0;padding:0;text-align:start;font:inherit}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.n{position:absolute;bottom:8px;left:8px;background:#000a;color:#fff;border-radius:99px;padding:0 10px;font-size:.75rem}
+#view{margin:auto;width:min(880px,calc(100% - 20px));height:auto;max-height:92vh;border-radius:18px;padding:16px}
+.vgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:12px}
+.vgrid>div{min-width:0}
+@media (max-width:640px){.vgrid{grid-template-columns:1fr}}
+.pic.big{aspect-ratio:1}
+.pic.big img{object-fit:contain}
+.nav{position:absolute;top:calc(50% - 20px);width:40px;height:40px;border-radius:50%;border:0;background:#fffd;color:#102a30;font-size:1.6rem;line-height:1}
+.nav.prev{right:8px}.nav.next{left:8px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding-top:10px}
+.thumbs button{flex:none;width:64px;height:64px;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.thumbs button[aria-current=true]{border-color:var(--brand)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.desc{white-space:pre-line}
 .pic{position:relative;background:#eef5f6}
 .ico{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--tint)}
 .ico svg{width:100%;height:100%;max-width:none}
@@ -113,6 +130,7 @@ h2{border-inline-start:5px solid var(--tag);padding-inline-start:10px}
 <footer><div class="wrap"><strong>Ahmed Awad</strong> للأجهزة الكهربائية<br>واتساب وتليفون: <span dir="ltr">01023255099</span><p class="credits">متوسط الأسعار تقريبي من مصادر منشورة في 2026، والسعر النهائي يتأكد على واتساب.</p></div></footer>
 <a class="float" href="https://wa.me/201023255099" target="_blank" rel="noopener">واتساب</a>
 
+<dialog id="view" aria-label="تفاصيل المنتج"></dialog>
 <dialog id="cart" aria-label="سلة المشتريات">
   <div class="row"><h2 style="margin:0">سلتك</h2><button class="btn ghost" id="close">إغلاق</button></div>
   <div id="items"></div>
@@ -144,6 +162,7 @@ const ICON = {
  heater:'<rect x="34" y="10" width="52" height="80" rx="22" fill="#e9eff1" stroke="#173f47" stroke-width="2.5"/><rect x="46" y="30" width="28" height="16" rx="4" fill="#33484e" stroke="#173f47" stroke-width="2.5"/><circle cx="52" cy="62" r="5" fill="#1d8793" stroke="#173f47" stroke-width="2.5"/><circle cx="68" cy="62" r="5" fill="#ee7b5c" stroke="#173f47" stroke-width="2.5"/><path d="M46 90v20" fill="none" stroke="#1d8793" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M74 90v20" fill="none" stroke="#ee7b5c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 let AVG = {};
+const imgsOf = p => p.imgs?.length ? p.imgs : p.img ? [p.img] : [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => n ? Number(n).toLocaleString("en-US") + " ج.م" : "السعر على واتساب";
@@ -164,7 +183,26 @@ function products(){
   $("brandSel").innerHTML = '<option value="">كل الشركات</option>' + brands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
   $("brandSel").value = brand;
   $("subs").innerHTML = c ? c.subs.map(s => `<button class="sub" data-sub="${esc(s)}" aria-pressed="${s === sub}">${esc(s)}</button>`).join("") : "";
-  $("grid").innerHTML = list.slice(0, limit).map(p => `<article class="p">${p.price && p.old > p.price ? `<span class="off">خصم ${Math.round((1 - p.price / p.old) * 100)}%</span>` : ""}<div class="pic">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">` : svg(p.cat)}</div><h3>${esc(p.name)}</h3>${p.brand ? `<button class="brand" data-brand="${esc(p.brand)}">${esc(p.brand)}</button>` : ""}<small>${esc(p.desc || p.sub)}</small><div class="price"><b>${money(p.price)}</b>${!p.price && AVG[p.sub] ? `<small class="avg">متوسط السوق: ${esc(AVG[p.sub])} ج.م</small>` : ""}${p.old > p.price && p.price ? `<s>${money(p.old)}</s>` : ""}</div><button class="btn" data-add="${esc(p.id)}" ${p.stock === false ? "disabled" : ""}>${p.stock === false ? "غير متوفر حالياً" : "أضف للسلة"}</button></article>`).join("") || "<p>مفيش منتجات هنا دلوقتي. جرب قسم تاني.</p>";
+  $("grid").innerHTML = list.slice(0, limit).map(p => `<article class="p" data-card="${esc(p.id)}">${p.price && p.old > p.price ? `<span class="off">خصم ${Math.round((1 - p.price / p.old) * 100)}%</span>` : ""}<div class="pic">${imgsOf(p).length ? `<img src="${esc(imgsOf(p)[0])}" alt="${esc(p.name)}" loading="lazy">${imgsOf(p).length > 1 ? `<span class="n">${imgsOf(p).length} صور</span>` : ""}` : svg(p.cat)}</div><h3><button class="more" data-view="${esc(p.id)}">${esc(p.name)}</button></h3>${p.brand ? `<button class="brand" data-brand="${esc(p.brand)}">${esc(p.brand)}</button>` : ""}<small class="clip">${esc(p.desc || p.sub)}</small><div class="price"><b>${money(p.price)}</b>${!p.price && AVG[p.sub] ? `<small class="avg">متوسط السوق: ${esc(AVG[p.sub])} ج.م</small>` : ""}${p.old > p.price && p.price ? `<s>${money(p.old)}</s>` : ""}</div><button class="btn" data-add="${esc(p.id)}" ${p.stock === false ? "disabled" : ""}>${p.stock === false ? "غير متوفر حالياً" : "أضف للسلة"}</button></article>`).join("") || "<p>مفيش منتجات هنا دلوقتي. جرب قسم تاني.</p>";
+}
+let viewing = null, shot = 0;
+function view(id, i = 0){
+  const p = PRODUCTS[id], im = imgsOf(p);
+  viewing = id; shot = im.length ? (i + im.length) % im.length : 0;
+  const ask = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("عاوز أسأل عن: " + p.name);
+  $("view").innerHTML = `<button class="btn ghost" data-close>إغلاق</button>
+    <div class="vgrid"><div>
+      <div class="pic big">${im.length ? `<img src="${esc(im[shot])}" alt="${esc(p.name)} - صورة ${shot + 1}">` : svg(p.cat)}${im.length > 1 ? `<button class="nav prev" data-shot="${shot - 1}" aria-label="الصورة السابقة">‹</button><button class="nav next" data-shot="${shot + 1}" aria-label="الصورة التالية">›</button>` : ""}</div>
+      ${im.length > 1 ? `<div class="thumbs">${im.map((src, n) => `<button data-shot="${n}" aria-current="${n === shot}" aria-label="صورة ${n + 1}"><img src="${esc(src)}" alt=""></button>`).join("")}</div>` : ""}
+    </div><div class="info">
+      <h2>${esc(p.name)}</h2>
+      <p>${p.brand ? `الشركة: <b>${esc(p.brand)}</b><br>` : ""}النوع: ${esc(p.sub)}<br>${p.stock === false ? "❌ غير متوفر حالياً" : "✅ متوفر"}</p>
+      <div class="price"><b>${money(p.price)}</b>${p.old > p.price && p.price ? `<s>${money(p.old)}</s>` : ""}${!p.price && AVG[p.sub] ? `<small class="avg">متوسط السوق: ${esc(AVG[p.sub])} ج.م</small>` : ""}</div>
+      <p class="desc">${esc(p.desc)}</p>
+      <button class="btn" data-add="${esc(p.id)}" ${p.stock === false ? "disabled" : ""}>${p.stock === false ? "غير متوفر حالياً" : "أضف للسلة"}</button>
+      <a class="btn ghost" href="${esc(ask)}" target="_blank" rel="noopener">اسأل على واتساب</a>
+    </div></div>`;
+  if (!$("view").open) $("view").showModal();
 }
 function drawCart(){
   let total = 0, count = 0, unpriced = false, lines = [];
@@ -181,7 +219,13 @@ function drawCart(){
   if (Object.keys(PRODUCTS).length) try { localStorage.setItem("cart2", JSON.stringify(cart)); } catch (e) {}
 }
 document.addEventListener("click", e => {
+  const card = e.target.closest("[data-card]");
+  if (card && !e.target.closest("button, a")) return view(card.dataset.card);
+  if (e.target === $("view")) return $("view").close();
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.view) return view(b.dataset.view);
+  if (b.hasAttribute("data-close")) return $("view").close();
+  if (b.dataset.shot) return view(viewing, +b.dataset.shot);
   if (b.dataset.cat) { cat = cat === b.dataset.cat ? "" : b.dataset.cat; sub = "";
     document.querySelectorAll(".cat").forEach(c => c.setAttribute("aria-pressed", c.dataset.cat === cat)); products(); $("products").scrollIntoView(); }
   if (b.dataset.brand) { brand = b.dataset.brand; cat = sub = ""; document.querySelectorAll(".cat").forEach(c => c.setAttribute("aria-pressed", "false")); products(); $("products").scrollIntoView(); }
