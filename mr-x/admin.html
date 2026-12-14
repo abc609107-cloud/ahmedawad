@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>لوحة تحكم مستر إكس</title>
+<title>لوحة تحكم ورشتك</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#f2f4f5;color:#16212b;font:15px/1.7 Tahoma,sans-serif}
@@ -22,7 +22,7 @@ button.alt{background:#fff;border-color:#d3dbe1}
 </head>
 <body>
 <main>
-<h1>لوحة تحكم مستر إكس</h1>
+<h1>لوحة تحكم ورشتك</h1>
 <form id="login" class="box">
 <label>مفتاح الدخول (Token)<input id="token" type="password" required dir="ltr" autocomplete="off"></label>
 <label style="display:flex;gap:8px"><input id="remember" type="checkbox">افتكرني على الجهاز ده</label>
@@ -104,7 +104,7 @@ $("editor").onsubmit = async e => {
   if (!c.client.length || !c.shop.length) return say("لازم خطة واحدة على الأقل لكل قسم.");
   $("save").disabled = true; say("جاري الحفظ...");
   try {
-    const r = await api({method:"PUT", body:JSON.stringify({message:"تعديل من لوحة تحكم مستر إكس", branch:"main", sha, content:encode(JSON.stringify(c, null, 2))})});
+    const r = await api({method:"PUT", body:JSON.stringify({message:"تعديل من لوحة تحكم ورشتك", branch:"main", sha, content:encode(JSON.stringify(c, null, 2))})});
     sha = r.content.sha; $("whatsapp").value = c.whatsapp;
     say("اتحفظ. التغيير بيظهر في الموقع بعد دقيقة أو اتنين.");
   } catch (err) { say(err.message); }

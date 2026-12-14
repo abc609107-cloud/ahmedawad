@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مستر إكس</title>
+<title>ورشتك</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
 <style>
 /* layout: hero + request form, then two plan groups */
@@ -36,7 +36,7 @@ input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1
 <body>
 <main>
 <header>
-<h1>مستر <span>إكس</span></h1>
+<h1><span>ورشتك</span></h1>
 <p><b id="tagline"></b></p>
 <p class="muted" id="intro"></p>
 </header>
@@ -95,7 +95,7 @@ document.querySelectorAll("[data-role]").forEach(el => el.addEventListener("clic
 $("f").addEventListener("submit", e => {
   e.preventDefault();
   const r = ROLES[role];
-  const text = `أهلاً مستر إكس\nأنا ${r.who}\nالخطة: ${$("plan").value}\n${r.l1}: ${$("car").value}\nالمنطقة: ${$("area").value}\n${r.l3short}: ${$("issue").value}`;
+  const text = `أهلاً ورشتك\nأنا ${r.who}\nالخطة: ${$("plan").value}\n${r.l1}: ${$("car").value}\nالمنطقة: ${$("area").value}\n${r.l3short}: ${$("issue").value}`;
   $("msg").textContent = text;
   $("out").hidden = false;
   $("copy").textContent = "انسخ الرسالة";
