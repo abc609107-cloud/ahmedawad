@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مستر إكس</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+/* layout: hero + request form, then two plan groups */
+:root{--bg:#f2f4f5;--card:#fff;--fg:#16212b;--muted:#566573;--line:#d3dbe1;--accent:#f4b400;--ink:#16212b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--card:#18222b;--fg:#eef2f4;--muted:#a3b1bd;--line:#2c3a46;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--card:#18222b;--fg:#eef2f4;--muted:#a3b1bd;--line:#2c3a46;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.8 Cairo,Tahoma,sans-serif}
+main{direction:rtl;max-width:880px;margin:auto;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:40px}
+h1{font-size:clamp(2.2rem,8vw,3.6rem);font-weight:900;margin:0;line-height:1.3}
+h1 span{background:var(--accent);color:var(--ink);padding:0 .25em}
+h2{margin:0 0 12px;font-size:1.5rem}h3{margin:0;font-size:1.15rem}
+p{margin:8px 0;max-width:60ch}.muted{color:var(--muted)}
+form,.plan{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-weight:600}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.btn{display:block;text-align:center;font:600 1rem Cairo,Tahoma,sans-serif;background:var(--accent);color:var(--ink);border:0;border-radius:6px;padding:11px;text-decoration:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.plan{display:flex;flex-direction:column;gap:8px}
+.plan ul{margin:0;padding-inline-start:18px;flex:1}
+.price{font-size:1.7rem;font-weight:900}.price small{font-size:.85rem;font-weight:400;color:var(--muted)}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.role{background:var(--card);color:var(--fg);border:2px solid var(--line)}
+.role[aria-pressed="true"]{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.warn{border:2px dashed var(--accent);border-radius:10px;padding:14px 18px}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}*{box-sizing:border-box}</style>
+</head>
+<body>
+<main>
+<header>
+<h1>مستر <span>إكس</span></h1>
+<p><b id="tagline"></b></p>
+<p class="muted" id="intro"></p>
+</header>
+
+<section>
+<h2>إنت مين؟</h2>
+<div class="roles">
+<button type="button" class="btn role" data-role="client" aria-pressed="false">أنا عميل</button>
+<button type="button" class="btn role" data-role="shop" aria-pressed="false">أنا ورشة أو صنايعي</button>
+</div>
+</section>
+
+<form id="f" hidden>
+<h2 id="ftitle"></h2>
+<label id="l1"><span></span><input id="car" required></label>
+<label>منطقتك<input id="area" required></label>
+<label id="l3"><span></span><textarea id="issue" rows="3" required></textarea></label>
+<label>الخطة<select id="plan"></select></label>
+<button class="btn" type="submit">جهّز الرسالة</button>
+<div id="out" hidden>
+<p id="msg" style="white-space:pre-wrap"></p>
+<a id="wa" class="btn" target="_blank" rel="noopener" hidden>افتح واتساب</a>
+<p id="num" class="muted"></p>
+<button class="btn" type="button" id="copy">انسخ الرسالة</button>
+</div>
+<p class="muted" id="video">لو عندك فيديو أو صوت للعطل، ابعته في نفس المحادثة.</p>
+</form>
+
+<div class="warn" data-for="client" id="warning" hidden></div>
+
+<section data-for="client" hidden><h2>خطط العميل</h2><p class="muted" id="clientNote"></p><div class="plans" id="plans-client"></div></section>
+<section data-for="shop" hidden><h2>خطط الورش</h2><p class="muted" id="shopNote"></p><div class="plans" id="plans-shop"></div></section>
+</main>
+<script>
+let WHATSAPP = "";
+const $ = id => document.getElementById(id);
+const ROLES = {
+  client: {who:"عميل", title:"احكيلنا المشكلة", l1:"نوع العربية وموديلها", l3:"إيه اللي حاصل؟", l3short:"العطل", prefix:"عميل"},
+  shop: {who:"ورشة أو صنايعي", title:"سجّل ورشتك", l1:"اسم الورشة أو الصنايعي", l3:"تخصصك إيه؟", l3short:"التخصص", prefix:"ورشة"}
+};
+let role = null;
+function setRole(next) {
+  if (next !== role) { $("car").value = ""; $("issue").value = ""; $("out").hidden = true; }
+  role = next;
+  const r = ROLES[role];
+  $("f").hidden = false;
+  $("ftitle").textContent = r.title;
+  $("l1").firstElementChild.textContent = r.l1;
+  $("l3").firstElementChild.textContent = r.l3;
+  $("plan").replaceChildren(...((CFG && CFG[role]) || []).map(p => new Option(r.prefix + " " + p.name)));
+  $("video").hidden = role !== "client";
+  document.querySelectorAll("[data-for]").forEach(el => el.hidden = el.dataset.for !== role);
+  document.querySelectorAll("[data-role]").forEach(el => el.setAttribute("aria-pressed", el.dataset.role === role));
+}
+document.querySelectorAll("[data-role]").forEach(el => el.addEventListener("click", () => setRole(el.dataset.role)));
+$("f").addEventListener("submit", e => {
+  e.preventDefault();
+  const r = ROLES[role];
+  const text = `أهلاً مستر إكس\nأنا ${r.who}\nالخطة: ${$("plan").value}\n${r.l1}: ${$("car").value}\nالمنطقة: ${$("area").value}\n${r.l3short}: ${$("issue").value}`;
+  $("msg").textContent = text;
+  $("out").hidden = false;
+  $("copy").textContent = "انسخ الرسالة";
+  if (WHATSAPP) {
+    $("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+    $("wa").hidden = false;
+    $("num").textContent = "رقمنا: +" + WHATSAPP;
+  } else $("num").textContent = "رقم الواتساب لسه متضافش.";
+});
+$("copy").addEventListener("click", () => {
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents($("msg")); getSelection().removeAllRanges(); getSelection().addRange(r); };
+  navigator.clipboard.writeText($("msg").textContent).then(() => $("copy").textContent = "اتنسخت", fallback);
+});
+let CFG = null;
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+function renderPlans(group) {
+  $("plans-" + group).replaceChildren(...CFG[group].map(p => {
+    const card = el("article", null, "plan"), price = el("div", p.price + " ", "price"), ul = el("ul"), b = el("button", "اختار " + p.name, "btn");
+    price.append(el("small", p.period));
+    ul.append(...p.features.map(f => el("li", f)));
+    b.type = "button";
+    b.addEventListener("click", () => {
+      $("plan").value = ROLES[group].prefix + " " + p.name;
+      $("f").scrollIntoView({behavior:"smooth"});
+      $("car").focus({preventScroll:true});
+    });
+    card.append(el("h3", p.name), price, ul, b);
+    return card;
+  }));
+}
+fetch("config.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(c => {
+  CFG = c; WHATSAPP = c.whatsapp;
+  for (const k of ["tagline","intro","warning","clientNote","shopNote"]) $(k).textContent = c[k];
+  renderPlans("client"); renderPlans("shop");
+  if (role) setRole(role);
+}).catch(() => $("tagline").textContent = "تعذر تحميل الصفحة، حدّثها وجرّب تاني.");
+</script>
+</body>
+</html>

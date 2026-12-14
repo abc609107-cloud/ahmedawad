@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة تحكم مستر إكس</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f2f4f5;color:#16212b;font:15px/1.7 Tahoma,sans-serif}
+main{max-width:720px;margin:auto;padding:16px;display:grid;gap:14px}
+h1{margin:0;font-size:1.4rem}h2{margin:0;font-size:1.1rem}
+.box{background:#fff;border:1px solid #d3dbe1;border-radius:10px;padding:16px;display:grid;gap:10px;min-width:0}
+label{display:grid;gap:4px;font-weight:700;min-width:0}
+input,textarea,button{font:inherit;padding:9px 12px;border:1px solid #d3dbe1;border-radius:8px;width:100%;background:#fff;color:inherit;min-width:0}
+input[type=checkbox]{width:auto}
+button{background:#f4b400;border-color:#f4b400;cursor:pointer;font-weight:700}
+button.alt{background:#fff;border-color:#d3dbe1}
+#status{position:sticky;bottom:8px;background:#fff3cd;border:1px solid #f0d77a;border-radius:8px;padding:10px;text-align:center}
+#status:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>لوحة تحكم مستر إكس</h1>
+<form id="login" class="box">
+<label>مفتاح الدخول (Token)<input id="token" type="password" required dir="ltr" autocomplete="off"></label>
+<label style="display:flex;gap:8px"><input id="remember" type="checkbox">افتكرني على الجهاز ده</label>
+<button type="submit">دخول</button>
+</form>
+<form id="editor" hidden>
+<div style="display:grid;gap:14px">
+<div class="box">
+<h2>بيانات الموقع</h2>
+<label>رقم الواتساب<input id="whatsapp" inputmode="tel" dir="ltr" required></label>
+<label>العنوان<input id="tagline"></label>
+<label>الوصف<textarea id="intro" rows="2"></textarea></label>
+<label>تنبيه الأمان<textarea id="warning" rows="3"></textarea></label>
+<label>ملاحظة خطط العميل<input id="clientNote"></label>
+<label>ملاحظة خطط الورش<textarea id="shopNote" rows="3"></textarea></label>
+</div>
+<div class="box"><h2>خطط العميل</h2><div id="client" style="display:grid;gap:10px"></div><button type="button" class="alt" data-add="client">ضيف خطة</button></div>
+<div class="box"><h2>خطط الورش</h2><div id="shop" style="display:grid;gap:10px"></div><button type="button" class="alt" data-add="shop">ضيف خطة</button></div>
+<button id="save" type="submit">احفظ على الموقع</button>
+<button id="logout" type="button" class="alt">خروج</button>
+</div>
+</form>
+<div id="status" role="status"></div>
+</main>
+<script>
+const API = "https://api.github.com/repos/abc609107-cloud/ahmedawad/contents/mr-x/config.json";
+const TEXT = ["whatsapp","tagline","intro","warning","clientNote","shopNote"];
+const $ = id => document.getElementById(id);
+const say = t => $("status").textContent = t;
+let token = "", sha = "";
+
+async function api(opts = {}) {
+  const r = await fetch(API + (opts.method ? "" : "?ref=main"), {cache:"no-store", ...opts, headers:{Authorization:"Bearer " + token, Accept:"application/vnd.github+json"}});
+  if (!r.ok) throw new Error(r.status === 401 ? "المفتاح غلط أو انتهى." : r.status === 403 || r.status === 404 ? "المفتاح ملوش صلاحية على الريبو، أو الملف مش موجود." : r.status === 409 ? "الملف اتغير من مكان تاني. حدّث الصفحة." : "حصل خطأ رقم " + r.status);
+  return r.json();
+}
+const decode = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const encode = s => btoa(Array.from(new TextEncoder().encode(s), b => String.fromCharCode(b)).join(""));
+
+function addPlan(group, p = {name:"", price:0, period:"جنيه في الشهر", features:[]}) {
+  const box = document.createElement("div");
+  box.className = "box plan";
+  for (const [key, title, value] of [["name","اسم الخطة",p.name],["price","السعر",p.price],["period","الوحدة",p.period],["features","المميزات (كل ميزة في سطر)",p.features.join("\n")]]) {
+    const label = document.createElement("label"), input = document.createElement(key === "features" ? "textarea" : "input");
+    if (key === "price") { input.type = "number"; input.min = 0; }
+    if (key === "features") input.rows = 4;
+    input.dataset.k = key; input.value = value; input.required = key === "name" || key === "price";
+    label.append(title, input); box.append(label);
+  }
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "alt"; del.textContent = "امسح الخطة";
+  del.onclick = () => box.remove();
+  box.append(del); $(group).append(box);
+}
+const readPlans = group => [...$(group).children].map(box => {
+  const v = k => box.querySelector(`[data-k="${k}"]`).value.trim();
+  return {name:v("name"), price:Number(v("price")), period:v("period"), features:v("features").split("\n").map(x => x.trim()).filter(Boolean)};
+});
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  token = $("token").value.trim(); say("جاري الدخول...");
+  try {
+    const file = await api(), c = JSON.parse(decode(file.content));
+    sha = file.sha;
+    for (const k of TEXT) $(k).value = c[k];
+    for (const g of ["client","shop"]) { $(g).replaceChildren(); c[g].forEach(p => addPlan(g, p)); }
+    try { ($("remember").checked ? localStorage : sessionStorage).setItem("mrx-admin", token); } catch (x) {}
+    $("login").hidden = true; $("editor").hidden = false; say("");
+  } catch (err) { say(err.message); }
+};
+$("editor").onsubmit = async e => {
+  e.preventDefault();
+  const c = {};
+  for (const k of TEXT) c[k] = $(k).value.trim();
+  c.whatsapp = c.whatsapp.replace(/\D/g, "").replace(/^0(?=1)/, "20");
+  c.client = readPlans("client"); c.shop = readPlans("shop");
+  if (!/^\d{10,15}$/.test(c.whatsapp)) return say("رقم الواتساب مش مظبوط.");
+  if (!c.client.length || !c.shop.length) return say("لازم خطة واحدة على الأقل لكل قسم.");
+  $("save").disabled = true; say("جاري الحفظ...");
+  try {
+    const r = await api({method:"PUT", body:JSON.stringify({message:"تعديل من لوحة تحكم مستر إكس", branch:"main", sha, content:encode(JSON.stringify(c, null, 2))})});
+    sha = r.content.sha; $("whatsapp").value = c.whatsapp;
+    say("اتحفظ. التغيير بيظهر في الموقع بعد دقيقة أو اتنين.");
+  } catch (err) { say(err.message); }
+  $("save").disabled = false;
+};
+document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => addPlan(b.dataset.add));
+$("logout").onclick = () => { try { localStorage.removeItem("mrx-admin"); sessionStorage.removeItem("mrx-admin"); } catch (x) {} location.reload(); };
+try {
+  const saved = localStorage.getItem("mrx-admin") || sessionStorage.getItem("mrx-admin");
+  if (saved) { $("token").value = saved; $("remember").checked = !!localStorage.getItem("mrx-admin"); $("login").requestSubmit(); }
+} catch (x) {}
+</script>
+</body>
+</html>
